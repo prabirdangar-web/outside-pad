@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>School Letterhead & Database Generator</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+@page{
+    size:A4;
+    margin:0;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+html,body{
+    height:100%;
+}
+
+body{
+    background:#e6e9ed;
+    font-family:'Noto Sans Bengali',sans-serif;
+    padding:20px;
+}
+
+.page{
+    width:210mm;
+    min-height:297mm;
+    margin:auto;
+    background:#fff;
+    box-shadow:0 0 20px rgba(0,0,0,.25);
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    padding:10mm 13mm 13mm;
+    overflow:hidden;
+}
+
+/* Watermark */
+.watermark{
+    position:absolute;
+    inset:0;
+    background-repeat:no-repeat;
+    background-position:center 58%;
+    background-size:270px;
+    opacity:.05;
+    pointer-events:none;
+    z-index:0;
+}
+
+.header,.memo,.content,.footer,.info-strip{
+    position:relative;
+    z-index:1;
+}
+
+/* ===== TOOLBAR (screen only) ===== */
+.toolbar{
+    position:sticky;
+    top:0;
+    left:0;
+    right:0;
+    z-index:50;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    background:#dbe4ee;
+    border-bottom:2px solid #0a4f8f;
+    padding:8px 10px;
+    box-shadow:0 2px 6px rgba(0,0,0,.15);
+    margin-bottom:15px;
+}
+
+.toolbar button, .toolbar select{
+    padding:8px 14px;
+    font-size:13.5px;
+    font-weight:bold;
+    color:#fff;
+    background:#0a4f8f;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    font-family:'Noto Sans Bengali',sans-serif;
+}
+
+.toolbar button:hover{ background:#06345e; }
+
+.toolbar select{
+    background:#ffffff;
+    color:#0a4f8f;
+    border:1px solid #0a4f8f;
+}
+
+.format-toolbar{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+    padding:4px 6px;
+    background:#f2f2f2;
+    border:1px solid #ccc;
+    border-radius:6px;
+}
+
+.format-toolbar button,
+.format-toolbar select{
+    padding:5px 10px;
+    font-size:13px;
+    color:#1a1a1a;
+    background:#fff;
+    border:1px solid #999;
+    border-radius:4px;
+    cursor:pointer;
+    font-family:'Noto Sans Bengali',sans-serif;
+}
+
+.format-toolbar button:hover{
+    background:#e8e8e8;
+}
+
+.format-toolbar .fdiv{
+    width:1px;
+    height:20px;
+    background:#bbb;
+    margin:0 2px;
+}
+
+.format-toolbar #signToggleBtn{
+    color:#fff;
+    background:#0a4f8f;
+    border-color:#0a4f8f;
+}
+
+.format-toolbar #signToggleBtn:hover{
+    background:#06345e;
+}
+
+.sign-hidden .sign-block{
+    display:none;
+}
+
+@media print{
+    .toolbar, .format-toolbar, .modal-overlay{ display:none !important; }
+    body{ background:#fff; padding:0; }
+    .page{ box-shadow:none; margin:0; min-height:auto; }
+}
+
+/* ===== MODAL / FORM STYLES ===== */
+.modal-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.6);
+    z-index:100;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    overflow-y:auto;
+}
+
+.modal-overlay.active{
+    display:flex;
+}
+
+.modal-box{
+    background:#fff;
+    width:100%;
+    max-width:750px;
+    max-height:90vh;
+    border-radius:10px;
+    padding:20px;
+    overflow-y:auto;
+    box-shadow:0 10px 25px rgba(0,0,0,0.3);
+}
+
+.modal-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom:2px solid #0a4f8f;
+    padding-bottom:10px;
+    margin-bottom:15px;
+}
+
+.modal-header h3{
+    color:#0a4f8f;
+    font-size:20px;
+}
+
+.close-btn{
+    background:none;
+    border:none;
+    font-size:22px;
+    cursor:pointer;
+    color:#666;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+}
+
+.form-group{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+}
+
+.form-group.full{
+    grid-column:1 / -1;
+}
+
+.form-group label{
+    font-size:12px;
+    font-weight:bold;
+    color:#333;
+}
+
+.form-group input, .form-group textarea{
+    padding:7px 10px;
+    border:1px solid #ccc;
+    border-radius:4px;
+    font-size:13px;
+    font-family:'Noto Sans Bengali',sans-serif;
+}
+
+.form-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    margin-top:20px;
+    padding-top:10px;
+    border-top:1px solid #eee;
+}
+
+.btn-save{ background:#128807 !important; }
+.btn-delete{ background:#d9534f !important; }
+.btn-cancel{ background:#6c757d !important; }
+
+/* ===== LETTERHEAD STYLES ===== */
+.info-strip{
+    flex:0 0 auto;
+    background:#f0f0f0;
+    border:1px solid #000;
+    border-radius:6px;
+    padding:6px 10px;
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:6px 22px;
+    font-size:13px;
+    font-weight:700;
+    color:#000;
+    margin-bottom:8px;
+}
+
+.info-strip .sep{
+    color:#888;
+    font-weight:400;
+}
+
+.header{
+    flex:0 0 auto;
+    background:#ffffff;
+    border-bottom:3px solid #000;
+    border-top:4px solid #000;
+}
+
+.header-inner{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    padding:12px 10px 10px;
+}
+
+.logo-wrap{
+    flex:0 0 auto;
+    width:100px;
+    height:100px;
+    border-radius:50%;
+    padding:3px;
+    background:#000;
+    box-shadow:0 3px 8px rgba(0,0,0,.25);
+}
+
+.logo-wrap img{
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    object-fit:cover;
+    display:block;
+    background:#fff;
+    border:2px solid #fff;
+}
+
+.title{
+    flex:1;
+    text-align:center;
+    min-width:0;
+}
+
+.title .name-en{
+    font-size:34px;
+    color:#0a4f8f;
+    font-weight:800;
+    letter-spacing:.4px;
+    text-transform:uppercase;
+    white-space:nowrap;
+}
+
+.title .name-bn{
+    margin-top:4px;
+    font-size:32px;
+    font-weight:800;
+    letter-spacing:.2px;
+    white-space:nowrap;
+    background:linear-gradient(180deg,#FF9933 0%,#FF9933 32%,#1a1a1a 32%,#1a1a1a 68%,#128807 68%,#128807 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+    color:transparent;
+    -webkit-text-stroke:0.6px rgba(0,0,0,.35);
+    text-shadow:1px 2px 3px rgba(0,0,0,.25);
+}
+
+.title .estd{
+    margin-top:10px;
+    display:inline-block;
+    font-size:20px;
+    color:#000;
+    font-weight:700;
+    letter-spacing:.3px;
+    border:2px solid #000;
+    border-radius:999px;
+    padding:6px 26px;
+    background:#f7f7f7;
+}
+
+.contact-strip{
+    background:#f7f7f7;
+    color:#000;
+    padding:3px 12px;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    align-items:center;
+    gap:2px 14px;
+    text-align:center;
+    border-top:2px solid #000;
+}
+
+.contact-strip .addr{
+    font-weight:700;
+    width:100%;
+    text-align:center;
+    font-size:16px;
+    white-space:nowrap;
+    line-height:1.15;
+}
+
+.contact-strip .row2{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    align-items:center;
+    gap:3px 14px;
+    width:100%;
+    margin-top:1px;
+    font-size:11.5px;
+    line-height:1.15;
+}
+
+.contact-strip .sep{
+    height:12px;
+    width:1px;
+    background:rgba(0,0,0,.4);
+}
+
+.contact-strip .item{
+    display:flex;
+    align-items:center;
+    gap:5px;
+    font-weight:500;
+    white-space:nowrap;
+}
+
+.contact-strip b{
+    font-weight:700;
+}
+
+.memo{
+    flex:0 0 auto;
+    display:flex;
+    flex-wrap:nowrap;
+    justify-content:space-between;
+    align-items:baseline;
+    margin:6px 4px 6px;
+    padding:6px 12px;
+    font-size:14.5px;
+    font-weight:600;
+    color:#000;
+    white-space:nowrap;
+    background:#f8fafc;
+    border:1px solid #dde3ea;
+    border-radius:6px;
+}
+
+.memo span[contenteditable]{
+    background:#ffffff;
+    border:1px solid #d7dce2;
+    border-radius:4px;
+    min-width:90px;
+    display:inline-block;
+    padding:2px 8px;
+    margin-left:4px;
+    outline:none;
+}
+
+.content{
+    flex:1 0 auto;
+    min-height:200px;
+    padding:6px 8px 8px;
+    font-size:17.0px;
+    line-height:20px;
+    color:#1c1c1c;
+    outline:none;
+    background-image:repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 27px,
+        #dce6f0 28px
+    );
+    background-position:0 4px;
+}
+
+.content:empty::before{
+    content:"এখানে ক্লিক করে চিঠি লিখুন...";
+    color:#a8a8a8;
+    font-style:italic;
+}
+
+.footer{
+    flex:0 0 auto;
+    margin-top:10px;
+}
+
+.sign-block{
+    display:flex;
+    justify-content:flex-end;
+    align-items:flex-start;
+    padding:0 4mm 4mm;
+}
+
+.sender-left{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+
+.sign-wrap{
+    position:relative;
+    width:170px;
+    line-height:0;
+}
+
+.sign-date{
+    position:absolute;
+    left:0;
+    right:0;
+    top:44%;
+    text-align:center;
+    font-family:'Caveat',cursive;
+    font-size:19px;
+    color:#333333;
+    outline:none;
+    white-space:nowrap;
+}
+
+.sender-text{
+    font-size:13.5px;
+    letter-spacing:.2px;
+    margin-top:2px;
+}
+
+.sign-img{
+    width:170px;
+    height:auto;
+    display:block;
+    mix-blend-mode:multiply;
+}
+</style>
+</head>
+
+<body>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+    <button onclick="window.print()">🖨 Print</button>
+    <button id="langBtn" onclick="toggleLang()">বাংলা / English</button>
+    
+    <!-- Database Actions -->
+    <select id="schoolSelector" onchange="switchSchool(this.value)">
+        <!-- Dynamic Options Loaded Here -->
+    </select>
+    <button onclick="openForm(false)">➕ Add New School</button>
+    <button onclick="openForm(true)">✏️ Edit Current</button>
+    
+    <div class="format-toolbar">
+        <button type="button" onclick="fmt('bold')"><b>B</b></button>
+        <button type="button" onclick="fmt('italic')"><i>I</i></button>
+        <button type="button" onclick="fmt('underline')"><u>U</u></button>
+        <span class="fdiv"></span>
+        <button type="button" onclick="fmt('justifyLeft')">⯇</button>
+        <button type="button" onclick="fmt('justifyCenter')">☰</button>
+        <button type="button" onclick="fmt('justifyRight')">⯈</button>
+        <button type="button" onclick="fmt('justifyFull')">☰☰</button>
+        <span class="fdiv"></span>
+        <button type="button" onclick="fmt('insertUnorderedList')">• List</button>
+        <button type="button" onclick="fmt('insertOrderedList')">1. List</button>
+        <span class="fdiv"></span>
+        <select onchange="fmt('fontSize', this.value)">
+            <option value="">Size</option>
+            <option value="2">Small</option>
+            <option value="3">Normal</option>
+            <option value="4">Medium</option>
+            <option value="5">Large</option>
+            <option value="6">X-Large</option>
+        </select>
+        <span class="fdiv"></span>
+        <button type="button" onclick="insertTable()">⊞ Table</button>
+        <button type="button" onclick="fmt('removeFormat')">Clear</button>
+        <span class="fdiv"></span>
+        <button type="button" id="signToggleBtn" onclick="toggleSign()">✓ Sig/Date/Seal</button>
+    </div>
+</div>
+
+<!-- MANUAL ENTRY FORM MODAL -->
+<div class="modal-overlay" id="schoolModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 id="modalTitle">School Entry Particulars</h3>
+            <button class="close-btn" onclick="closeForm()">&times;</button>
+        </div>
+        <form id="schoolForm" onsubmit="saveSchoolForm(event)">
+            <input type="hidden" id="form_id">
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label>School Name (English)</label>
+                    <input type="text" id="form_nameEn" placeholder="e.g. Taldangra Fulmati High School (H.S.)">
+                </div>
+                <div class="form-group full">
+                    <label>School Name (Bengali)</label>
+                    <input type="text" id="form_nameBn" placeholder="e.g. তালডাংরা ফুলমতি উচ্চ বিদ্যালয় (উ:মা:)">
+                </div>
+
+                <div class="form-group">
+                    <label>Established Year (ESTD)</label>
+                    <input type="text" id="form_estd" placeholder="e.g. 1956 or NA">
+                </div>
+                <div class="form-group">
+                    <label>Index No</label>
+                    <input type="text" id="form_indexNo" placeholder="e.g. U1-083 or NA">
+                </div>
+
+                <div class="form-group">
+                    <label>UDISE Code</label>
+                    <input type="text" id="form_udise" placeholder="e.g. 19132104401 or NA">
+                </div>
+                <div class="form-group">
+                    <label>H.S. Code</label>
+                    <input type="text" id="form_hsCode" placeholder="e.g. 114071 or NA">
+                </div>
+
+                <div class="form-group">
+                    <label>VTC Code</label>
+                    <input type="text" id="form_vtcCode" placeholder="e.g. 5006 or NA">
+                </div>
+                <div class="form-group">
+                    <label>Email ID</label>
+                    <input type="text" id="form_email" placeholder="e.g. school@gmail.com or NA">
+                </div>
+
+                <div class="form-group full">
+                    <label>Address (Bengali)</label>
+                    <input type="text" id="form_addrBn" placeholder="e.g. পো. ও ব্লক – তালডাংরা, জেলা – বাঁকুড়া...">
+                </div>
+                <div class="form-group full">
+                    <label>Address (English)</label>
+                    <input type="text" id="form_addrEn" placeholder="e.g. P.O. & Block – Taldangra, Dist – Bankura...">
+                </div>
+
+                <div class="form-group">
+                    <label>Landline (Bengali)</label>
+                    <input type="text" id="form_landlineBn" placeholder="e.g. ০৩২৪৩-২৬৫১১৪ or NA">
+                </div>
+                <div class="form-group">
+                    <label>Landline (English)</label>
+                    <input type="text" id="form_landlineEn" placeholder="e.g. 03243-265114 or NA">
+                </div>
+
+                <div class="form-group">
+                    <label>Mobile Number (Bengali)</label>
+                    <input type="text" id="form_mobileBn" placeholder="e.g. ৯৪৩৪৬৫৪৬৭৮ or NA">
+                </div>
+                <div class="form-group">
+                    <label>Mobile Number (English)</label>
+                    <input type="text" id="form_mobileEn" placeholder="e.g. 9434654678 or NA">
+                </div>
+
+                <div class="form-group">
+                    <label>Designation Label (Bengali)</label>
+                    <input type="text" id="form_mobileLabelBn" placeholder="e.g. প্রধান শিক্ষক">
+                </div>
+                <div class="form-group">
+                    <label>Designation Label (English)</label>
+                    <input type="text" id="form_mobileLabelEn" placeholder="e.g. H.M.">
+                </div>
+
+                <div class="form-group">
+                    <label>School Logo (File Upload)</label>
+                    <input type="file" id="form_logoFile" accept="image/*" onchange="handleImageUpload(this, 'form_logoBase64')">
+                    <input type="hidden" id="form_logoBase64">
+                </div>
+
+                <div class="form-group">
+                    <label>Signature / Seal Image (File Upload)</label>
+                    <input type="file" id="form_signFile" accept="image/*" onchange="handleImageUpload(this, 'form_signBase64')">
+                    <input type="hidden" id="form_signBase64">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-delete" id="btnDeleteSchool" onclick="deleteCurrentSchool()">Delete</button>
+                <button type="button" class="btn-cancel" onclick="closeForm()">Cancel</button>
+                <button type="submit" class="btn-save">Save School Record</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- PAGE PREVIEW -->
+<div class="page">
+    <div class="watermark" id="watermark"></div>
+
+    <div class="info-strip" id="infoStrip">
+        <span id="itemIndex">INDEX NO : <span id="valIndex"></span></span>
+        <span class="sep" id="sepIndex">|</span>
+        <span id="itemUdise">UDISE : <span id="valUdise"></span></span>
+        <span class="sep" id="sepUdise">|</span>
+        <span id="itemHs">H.S. CODE : <span id="valHs"></span></span>
+        <span class="sep" id="sepHs">|</span>
+        <span id="itemVtc">VTC CODE : <span id="valVtc"></span></span>
+    </div>
+
+    <div class="header">
+        <div class="header-inner">
+            <div class="logo-wrap" id="logoWrap">
+                <img id="schoolLogo" src="" alt="School Logo">
+            </div>
+            <div class="title">
+                <div class="name-en" id="nameEn"></div>
+                <div class="name-bn" id="nameBn"></div>
+                <div class="estd" id="estdLine"></div>
+            </div>
+        </div>
+
+        <div class="contact-strip">
+            <div class="addr" id="addrLine"></div>
+            <div class="row2" id="contactRow2">
+                <div class="item" id="itemLandline">☎️ <span id="landlineLabel"></span> : <b><span id="landlineNum"></span></b></div>
+                <div class="sep" id="sepLandline"></div>
+                <div class="item" id="itemMobile">📞 <b><span id="mobileNum"></span></b> (<span id="mobileLabel"></span>)</div>
+                <div class="sep" id="sepMobile"></div>
+                <div class="item" id="itemEmail">📧 <span id="emailVal"></span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="memo">
+        <div><span id="memoLabel" data-bn="স্মারক নং :" data-en="Memo No. :">স্মারক নং :</span><span contenteditable="true">&nbsp;</span></div>
+        <div><span id="dateLabel" data-bn="তারিখ :" data-en="Date :">তারিখ :</span><span contenteditable="true">&nbsp;</span></div>
+    </div>
+
+    <div class="content" contenteditable="true" id="letterContent"></div>
+
+    <div class="footer">
+        <div class="sign-block" id="signBlock">
+            <div class="sender-left">
+                <div class="sign-wrap">
+                    <img id="signImg" class="sign-img" src="" alt="Signature">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Default Data supplied by User
+const DEFAULT_SCHOOL = {
+    id: "default_taldangra",
+    nameEn: "Taldangra Fulmati High School (H.S.)",
+    nameBn: "তালডাংরা ফুলমতি উচ্চ বিদ্যালয় (উ:মা:)",
+    estd: "1956",
+    indexNo: "U1-083",
+    udise: "19132104401",
+    hsCode: "114071",
+    vtcCode: "5006",
+    addrBn: "পো. ও ব্লক – তালডাংরা, মহকুমা – খাতড়া, জেলা – বাঁকুড়া, পশ্চিমবঙ্গ, পিন – ৭২২১৫২",
+    addrEn: "P.O. & Block – Taldangra, Sub-Div – Khatra, Dist – Bankura, West Bengal, PIN – 722152",
+    landlineBn: "০৩২৪৩-২৬৫১১৪",
+    landlineEn: "03243-265114",
+    mobileBn: "৯৪৩৪৬৫৪৬৭৮ / ৯৯৩৩০৩৫৮১১",
+    mobileEn: "9434654678 / 9933035811",
+    mobileLabelBn: "প্রধান শিক্ষক",
+    mobileLabelEn: "H.M.",
+    email: "highschooltaldangrafulmati@gmail.com",
+    logo: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/2wBDAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAARCAJYAlgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD+/iiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigA/= ",
+    signature: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEBLAEsAAD/4RGeRXhpZgAATU0AKgAAAAgACAEPAAIAAAAGAAAIegEQAAIAAAARAAAIgAESAAMAAAABAAEAAAExAAIAAAAXAAAIkgEyAAIAAAAUAAAIqgITAAMAAAABAAEAAIdpAAQAAAABAAAIvuocAAcAAAgMAAAAbgAAAAAc6gAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAENhbm9uAENhbm9TY2FuIExpREUgMjUAAENhbm9TY2FuIFRvb2xib3ggNC45LjMAADIwMjI6MDk6MTQgMTU6Mjk6MzgAAA2QAAAHAAAABDAyMjGQAwACAAAAFAAAEWyQBAACAAAAFAAAEYCRAQAHAAAABAECAwCSkQACAAAAAzAwAACSkgACAAAAAzAwAACgAAAHAAAABDAxMDCgAQADAAAAAQABAACgAgADAAAAAQlx396gAwADAAAAAQvlAvCjAAAHAAAAAQIAAACkAwADAAAAAQAAAADqHAAHAAAIDAAACWAAAAAAHOoAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyMDIyOjA5OjE0IDE1OjI5OjM4ADIwMjI6MDk6MTQgMTU6Mjk6MzgAAAD/4QnVaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLwA8P3hwYWNrZXQgYmVnaW49J++7vycgaWQ9J1c1TTBNcENlaGlIenJlU3pOVGN6a2M5ZCc/Pg0KPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyI+PHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj48cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0idXVpZDpmYWY1YmRkNS1iYTNkLTExZGEtYWQzMS1kMzNkNzUxODJmMWIiIHhtbG5zPnhtcD0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLyI+PHhtcDpDcmVhdGVEYX"
+};
+
+let currentLang = 'bn'; // 'bn' or 'en'
+let schoolDB = [];
+let currentSchoolId = "";
+
+// Initialize Database from LocalStorage
+function initDB() {
+    const saved = localStorage.getItem('school_database');
+    if (saved) {
+        try {
+            schoolDB = JSON.parse(saved);
+        } catch(e) {
+            schoolDB = [DEFAULT_SCHOOL];
+        }
+    } else {
+        schoolDB = [DEFAULT_SCHOOL];
+        localStorage.setItem('school_database', JSON.stringify(schoolDB));
+    }
+    
+    currentSchoolId = schoolDB[0]?.id || DEFAULT_SCHOOL.id;
+    populateSchoolSelector();
+    renderActiveSchool();
+}
+
+// Populate Dropdown
+function populateSchoolSelector() {
+    const sel = document.getElementById('schoolSelector');
+    sel.innerHTML = '';
+    schoolDB.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.nameEn || s.nameBn || "Unnamed School";
+        if (s.id === currentSchoolId) opt.selected = true;
+        sel.appendChild(opt);
+    });
+}
+
+function switchSchool(id) {
+    currentSchoolId = id;
+    renderActiveSchool();
+}
+
+// Helper to check if a value is "N/A", "NA", or Empty
+function isNA(val) {
+    if (!val) return true;
+    const s = String(val).trim().toUpperCase();
+    return s === '' || s === 'NA' || s === 'N/A' || s === 'NONE' || s === 'NULL';
+}
+
+// Render active school to Letterhead UI with N/A Hiding Logic
+function renderActiveSchool() {
+    const school = schoolDB.find(s => s.id === currentSchoolId) || DEFAULT_SCHOOL;
+
+    // 1. Info Strip Fields
+    const hasIndex = !isNA(school.indexNo);
+    const hasUdise = !isNA(school.udise);
+    const hasHs = !isNA(school.hsCode);
+    const hasVtc = !isNA(school.vtcCode);
+
+    document.getElementById('itemIndex').style.display = hasIndex ? 'inline' : 'none';
+    document.getElementById('valIndex').textContent = school.indexNo || '';
+
+    document.getElementById('itemUdise').style.display = hasUdise ? 'inline' : 'none';
+    document.getElementById('valUdise').textContent = school.udise || '';
+
+    document.getElementById('itemHs').style.display = hasHs ? 'inline' : 'none';
+    document.getElementById('valHs').textContent = school.hsCode || '';
+
+    document.getElementById('itemVtc').style.display = hasVtc ? 'inline' : 'none';
+    document.getElementById('valVtc').textContent = school.vtcCode || '';
+
+    document.getElementById('sepIndex').style.display = (hasIndex && (hasUdise || hasHs || hasVtc)) ? 'inline' : 'none';
+    document.getElementById('sepUdise').style.display = (hasUdise && (hasHs || hasVtc)) ? 'inline' : 'none';
+    document.getElementById('sepHs').style.display = (hasHs && hasVtc) ? 'inline' : 'none';
+
+    document.getElementById('infoStrip').style.display = (hasIndex || hasUdise || hasHs || hasVtc) ? 'flex' : 'none';
+
+    // 2. Header & Titles
+    document.getElementById('nameEn').style.display = isNA(school.nameEn) ? 'none' : 'block';
+    document.getElementById('nameEn').textContent = school.nameEn || '';
+
+    document.getElementById('nameBn').style.display = isNA(school.nameBn) ? 'none' : 'block';
+    document.getElementById('nameBn').textContent = school.nameBn || '';
+
+    const hasEstd = !isNA(school.estd);
+    const estdEl = document.getElementById('estdLine');
+    if (hasEstd) {
+        estdEl.style.display = 'inline-block';
+        const estdBN = `স্থাপিত ${school.estd}`;
+        const estdEN = `Estd. ${school.estd}`;
+        estdEl.dataset.bn = estdBN;
+        estdEl.dataset.en = estdEN;
+        estdEl.dataset.both = `${estdBN} / ${estdEN}`;
+        estdEl.innerHTML = (currentLang === 'bn') ? estdBN : (currentLang === 'en' ? estdEN : `${estdBN} &nbsp;/&nbsp; ${estdEN}`);
+    } else {
+        estdEl.style.display = 'none';
+    }
+
+    // Logo & Watermark
+    const hasLogo = !isNA(school.logo);
+    document.getElementById('logoWrap').style.display = hasLogo ? 'block' : 'none';
+    if (hasLogo) {
+        document.getElementById('schoolLogo').src = school.logo;
+        document.getElementById('watermark').style.backgroundImage = `url('${school.logo}')`;
+    } else {
+        document.getElementById('watermark').style.backgroundImage = 'none';
+    }
+
+    // 3. Address & Contact Strip
+    const addr = currentLang === 'en' ? (school.addrEn || school.addrBn) : (school.addrBn || school.addrEn);
+    const hasAddr = !isNA(addr);
+    document.getElementById('addrLine').style.display = hasAddr ? 'block' : 'none';
+    document.getElementById('addrLine').textContent = addr || '';
+
+    // Landline, Mobile, Email
+    const landline = currentLang === 'en' ? (school.landlineEn || school.landlineBn) : (school.landlineBn || school.landlineEn);
+    const hasLandline = !isNA(landline);
+    document.getElementById('itemLandline').style.display = hasLandline ? 'flex' : 'none';
+    document.getElementById('landlineLabel').textContent = currentLang === 'en' ? 'Landline' : 'ল্যান্ডলাইন';
+    document.getElementById('landlineNum').textContent = landline || '';
+
+    const mobile = currentLang === 'en' ? (school.mobileEn || school.mobileBn) : (school.mobileBn || school.mobileEn);
+    const mobileLabel = currentLang === 'en' ? (school.mobileLabelEn || 'H.M.') : (school.mobileLabelBn || 'প্রধান শিক্ষক');
+    const hasMobile = !isNA(mobile);
+    document.getElementById('itemMobile').style.display = hasMobile ? 'flex' : 'none';
+    document.getElementById('mobileNum').textContent = mobile || '';
+    document.getElementById('mobileLabel').textContent = mobileLabel;
+
+    const hasEmail = !isNA(school.email);
+    document.getElementById('itemEmail').style.display = hasEmail ? 'flex' : 'none';
+    document.getElementById('emailVal').textContent = school.email || '';
+
+    document.getElementById('sepLandline').style.display = (hasLandline && (hasMobile || hasEmail)) ? 'block' : 'none';
+    document.getElementById('sepMobile').style.display = (hasMobile && hasEmail) ? 'block' : 'none';
+    document.getElementById('contactRow2').style.display = (hasLandline || hasMobile || hasEmail) ? 'flex' : 'none';
+
+    // 4. Signature Block
+    const hasSign = !isNA(school.signature);
+    document.getElementById('signBlock').style.display = hasSign ? 'flex' : 'none';
+    if (hasSign) {
+        document.getElementById('signImg').src = school.signature;
+    }
+}
+
+// Language Switcher
+function toggleLang() {
+    currentLang = (currentLang === 'bn') ? 'en' : 'bn';
+    document.getElementById('langBtn').textContent = currentLang === 'bn' ? 'বাংলা / English' : 'English / বাংলা';
+    
+    // Update Memo labels
+    document.getElementById('memoLabel').textContent = currentLang === 'bn' ? 'স্মারক নং :' : 'Memo No. :';
+    document.getElementById('dateLabel').textContent = currentLang === 'bn' ? 'তারিখ :' : 'Date :';
+
+    renderActiveSchool();
+}
+
+// Form Modal Operations
+function openForm(isEdit = false) {
+    const modal = document.getElementById('schoolModal');
+    const title = document.getElementById('modalTitle');
+    const delBtn = document.getElementById('btnDeleteSchool');
+
+    if (isEdit) {
+        const school = schoolDB.find(s => s.id === currentSchoolId);
+        if (!school) return;
+        title.textContent = "Edit School Record";
+        delBtn.style.display = "inline-block";
+
+        document.getElementById('form_id').value = school.id;
+        document.getElementById('form_nameEn').value = school.nameEn || '';
+        document.getElementById('form_nameBn').value = school.nameBn || '';
+        document.getElementById('form_estd').value = school.estd || '';
+        document.getElementById('form_indexNo').value = school.indexNo || '';
+        document.getElementById('form_udise').value = school.udise || '';
+        document.getElementById('form_hsCode').value = school.hsCode || '';
+        document.getElementById('form_vtcCode').value = school.vtcCode || '';
+        document.getElementById('form_email').value = school.email || '';
+        document.getElementById('form_addrBn').value = school.addrBn || '';
+        document.getElementById('form_addrEn').value = school.addrEn || '';
+        document.getElementById('form_landlineBn').value = school.landlineBn || '';
+        document.getElementById('form_landlineEn').value = school.landlineEn || '';
+        document.getElementById('form_mobileBn').value = school.mobileBn || '';
+        document.getElementById('form_mobileEn').value = school.mobileEn || '';
+        document.getElementById('form_mobileLabelBn').value = school.mobileLabelBn || '';
+        document.getElementById('form_mobileLabelEn').value = school.mobileLabelEn || '';
+        document.getElementById('form_logoBase64').value = school.logo || '';
+        document.getElementById('form_signBase64').value = school.signature || '';
+    } else {
+        title.textContent = "Add New School Record";
+        delBtn.style.display = "none";
+        document.getElementById('schoolForm').reset();
+        document.getElementById('form_id').value = "sch_" + Date.now();
+        document.getElementById('form_logoBase64').value = "";
+        document.getElementById('form_signBase64').value = "";
+    }
+
+    modal.classList.add('active');
+}
+
+function closeForm() {
+    document.getElementById('schoolModal').classList.remove('active');
+}
+
+function handleImageUpload(input, targetHiddenId) {
+    const file = input.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById(targetHiddenId).value = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function saveSchoolForm(e) {
+    e.preventDefault();
+    const id = document.getElementById('form_id').value;
+
+    const schoolData = {
+        id: id,
+        nameEn: document.getElementById('form_nameEn').value,
+        nameBn: document.getElementById('form_nameBn').value,
+        estd: document.getElementById('form_estd').value,
+        indexNo: document.getElementById('form_indexNo').value,
+        udise: document.getElementById('form_udise').value,
+        hsCode: document.getElementById('form_hsCode').value,
+        vtcCode: document.getElementById('form_vtcCode').value,
+        email: document.getElementById('form_email').value,
+        addrBn: document.getElementById('form_addrBn').value,
+        addrEn: document.getElementById('form_addrEn').value,
+        landlineBn: document.getElementById('form_landlineBn').value,
+        landlineEn: document.getElementById('form_landlineEn').value,
+        mobileBn: document.getElementById('form_mobileBn').value,
+        mobileEn: document.getElementById('form_mobileEn').value,
+        mobileLabelBn: document.getElementById('form_mobileLabelBn').value,
+        mobileLabelEn: document.getElementById('form_mobileLabelEn').value,
+        logo: document.getElementById('form_logoBase64').value,
+        signature: document.getElementById('form_signBase64').value
+    };
+
+    const existingIdx = schoolDB.findIndex(s => s.id === id);
+    if (existingIdx >= 0) {
+        schoolDB[existingIdx] = schoolData;
+    } else {
+        schoolDB.push(schoolData);
+    }
+
+    localStorage.setItem('school_database', JSON.stringify(schoolDB));
+    currentSchoolId = id;
+    populateSchoolSelector();
+    renderActiveSchool();
+    closeForm();
+}
+
+function deleteCurrentSchool() {
+    if (schoolDB.length <= 1) {
+        alert("You cannot delete the only school in the database!");
+        return;
+    }
+    if (confirm("Are you sure you want to delete this school record?")) {
+        schoolDB = schoolDB.filter(s => s.id !== currentSchoolId);
+        localStorage.setItem('school_database', JSON.stringify(schoolDB));
+        currentSchoolId = schoolDB[0].id;
+        populateSchoolSelector();
+        renderActiveSchool();
+        closeForm();
+    }
+}
+
+// Formatting Helper Functions
+function fmt(cmd, val = null) {
+    document.execCommand(cmd, false, val);
+}
+
+function insertTable() {
+    const html = `<table><tr><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td></tr></table>`;
+    document.execCommand('insertHTML', false, html);
+}
+
+function toggleSign() {
+    document.querySelector('.page').classList.toggle('sign-hidden');
+}
+
+// Initialize on Load
+window.addEventListener('DOMContentLoaded', initDB);
+</script>
+
+</body>
+</html>
